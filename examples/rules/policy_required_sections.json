@@ -1,0 +1,67 @@
+{
+  "rule": {
+    "rule_key": "POLICY.STRUCTURE.REQUIRED_SECTIONS",
+    "version": "1.0.0",
+    "name": "Required policy sections",
+    "description": "Enterprise policies must include purpose, scope, roles and responsibilities, and requirements sections.",
+    "category": "structure",
+    "status": "active",
+    "severity": "critical",
+    "blocking": true,
+    "tags": ["policy", "structure"],
+    "capabilities": {
+      "review": true,
+      "draft": true,
+      "suggest": true,
+      "autocomplete": false,
+      "auto_fix": false
+    },
+    "evaluation": {
+      "handler": "required_section_v1",
+      "parameters": {
+        "section_type_keys": [
+          "purpose",
+          "scope",
+          "roles_and_responsibilities",
+          "requirements"
+        ]
+      },
+      "require_evidence": true
+    },
+    "outcomes": {
+      "failure_message": "One or more required policy sections are missing."
+    },
+    "authoring": {
+      "requirements": [
+        "Include purpose, scope, roles and responsibilities, and requirements sections before finalizing the policy."
+      ],
+      "prohibitions": [],
+      "preferred_phrases": [],
+      "source_requirements": {}
+    },
+    "remediation": {
+      "allowed_actions": ["add_section"],
+      "requires_user_confirmation": true
+    },
+    "dependencies": {
+      "requires_artifacts": ["section_tree"],
+      "requires_rules": [],
+      "invalidated_by_section_types": [],
+      "conflicts_with": []
+    },
+    "governance": {
+      "owner": "policy-governance-team",
+      "approved_by": "policy-quality-lead",
+      "effective_date": "2026-08-01"
+    }
+  },
+  "applicability": [
+    {
+      "document_type_key": "policy",
+      "target_scope": "document",
+      "section_type_key": null,
+      "enabled": true,
+      "conditions": {}
+    }
+  ]
+}

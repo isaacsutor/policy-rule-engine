@@ -1,0 +1,37 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: policy_rules
+      POSTGRES_USER: policy
+      POSTGRES_PASSWORD: policy
+    ports:
+      - "5432:5432"
+    volumes:
+      - policy_rule_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U policy -d policy_rules"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "true"
+      DATABASE_URL: postgresql+asyncpg://policy:policy@postgres:5432/policy_rules
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: >
+      sh -c "alembic upgrade head &&
+             python -m scripts.seed &&
+             uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+    volumes:
+      - .:/app
+
+volumes:
+  policy_rule_data:

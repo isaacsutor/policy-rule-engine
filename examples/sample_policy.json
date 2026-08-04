@@ -1,0 +1,36 @@
+{
+  "title": "Example Information Handling Policy",
+  "document_type_key": "policy",
+  "document_level": "enterprise",
+  "metadata": {"owner": "Information Security"},
+  "initial_content": {
+    "sections": [
+      {
+        "id": "purpose-1",
+        "section_type_key": "purpose",
+        "title": "Purpose",
+        "body": "This policy establishes requirements for handling organizational information."
+      },
+      {
+        "id": "scope-1",
+        "section_type_key": "scope",
+        "title": "Scope",
+        "body": "This policy applies to employees and contractors."
+      },
+      {
+        "id": "roles-1",
+        "section_type_key": "roles_and_responsibilities",
+        "title": "Roles and Responsibilities",
+        "body": "Policy Owners review requirements periodically and update them as needed."
+      },
+      {
+        "id": "requirements-1",
+        "section_type_key": "requirements",
+        "title": "Requirements",
+        "body": "Information Owners shall review access as appropriate."
+      }
+    ],
+    "metadata": {}
+  },
+  "created_by": "example-user"
+}

@@ -1,0 +1,57 @@
+{
+  "rule": {
+    "rule_key": "POLICY.PURPOSE.MAX_WORDS",
+    "version": "1.0.0",
+    "name": "Purpose section word limit",
+    "description": "The purpose section should be concise and remain at or below 150 words.",
+    "category": "formatting",
+    "status": "active",
+    "severity": "medium",
+    "blocking": false,
+    "tags": ["policy", "purpose", "length"],
+    "capabilities": {
+      "review": true,
+      "draft": true,
+      "suggest": true,
+      "autocomplete": true,
+      "auto_fix": false
+    },
+    "evaluation": {
+      "handler": "max_words_v1",
+      "parameters": {"maximum": 150},
+      "require_evidence": false
+    },
+    "outcomes": {},
+    "authoring": {
+      "requirements": [
+        "Keep the purpose section at or below 150 words and focus it on why the policy exists."
+      ],
+      "prohibitions": [],
+      "preferred_phrases": [],
+      "source_requirements": {}
+    },
+    "remediation": {
+      "allowed_actions": ["shorten_section"],
+      "requires_user_confirmation": true
+    },
+    "dependencies": {
+      "requires_artifacts": [],
+      "requires_rules": [],
+      "invalidated_by_section_types": ["purpose"],
+      "conflicts_with": []
+    },
+    "governance": {
+      "owner": "policy-governance-team",
+      "effective_date": "2026-08-01"
+    }
+  },
+  "applicability": [
+    {
+      "document_type_key": "policy",
+      "target_scope": "section",
+      "section_type_key": "purpose",
+      "enabled": true,
+      "conditions": {}
+    }
+  ]
+}

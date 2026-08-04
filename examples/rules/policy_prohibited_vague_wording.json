@@ -1,0 +1,82 @@
+{
+  "rule": {
+    "rule_key": "POLICY.WORDING.VAGUE_OBLIGATIONS",
+    "version": "1.0.0",
+    "name": "Avoid vague obligation wording",
+    "description": "Mandatory sections should not use vague phrases without a defined trigger, owner, or decision standard.",
+    "category": "wording",
+    "status": "active",
+    "severity": "high",
+    "blocking": false,
+    "tags": ["policy", "wording", "clarity"],
+    "capabilities": {
+      "review": true,
+      "draft": true,
+      "suggest": true,
+      "autocomplete": true,
+      "auto_fix": false
+    },
+    "evaluation": {
+      "handler": "prohibited_phrase_v1",
+      "parameters": {
+        "phrases": ["as needed", "as appropriate", "where possible", "periodically"],
+        "case_sensitive": false
+      },
+      "require_evidence": true
+    },
+    "outcomes": {
+      "failure_message": "Vague obligation wording requires revision."
+    },
+    "authoring": {
+      "requirements": [
+        "State a measurable frequency, triggering condition, decision owner, or approval standard for each obligation."
+      ],
+      "prohibitions": [
+        "Do not use 'as needed', 'as appropriate', 'where possible', or 'periodically' without defining the condition."
+      ],
+      "preferred_phrases": [
+        "at least annually",
+        "within 10 business days",
+        "upon approval by"
+      ],
+      "source_requirements": {}
+    },
+    "remediation": {
+      "allowed_actions": ["replace_wording", "define_trigger"],
+      "requires_user_confirmation": true
+    },
+    "dependencies": {
+      "requires_artifacts": [],
+      "requires_rules": [],
+      "invalidated_by_section_types": ["requirements", "roles_and_responsibilities"],
+      "conflicts_with": []
+    },
+    "governance": {
+      "owner": "policy-governance-team",
+      "effective_date": "2026-08-01"
+    }
+  },
+  "applicability": [
+    {
+      "document_type_key": "policy",
+      "target_scope": "section",
+      "section_type_key": "requirements",
+      "enabled": true,
+      "conditions": {}
+    },
+    {
+      "document_type_key": "policy",
+      "target_scope": "section",
+      "section_type_key": "roles_and_responsibilities",
+      "enabled": true,
+      "conditions": {}
+    },
+    {
+      "document_type_key": "procedure",
+      "target_scope": "section",
+      "section_type_key": "procedure_steps",
+      "enabled": true,
+      "conditions": {}
+    }
+  ]
+}
