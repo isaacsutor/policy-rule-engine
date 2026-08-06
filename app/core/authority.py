@@ -55,6 +55,10 @@ def get_authority_config(key: str) -> AuthorityConfig:
 AUTHORITY_PROFILE_MAP: dict[tuple[str, str], str] = {
     ("policy", "enterprise"): "enterprise-policy-v1",
     ("policy", "business_unit"): "business-unit-policy-v1",
+    ("procedure", "enterprise"): "enterprise-policy-v1",
+    ("procedure", "business_unit"): "business-unit-policy-v1",
+    ("technical_standard", "enterprise"): "enterprise-policy-v1",
+    ("technical_standard", "business_unit"): "business-unit-policy-v1",
 }
 
 

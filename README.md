@@ -1,219 +1,230 @@
 # Policy Rule Engine
 
-A modular FastAPI and PostgreSQL backend for document review, checklist execution, compliant drafting, writing suggestions, and rule-aware autocomplete.
+A draft-centric FastAPI, PostgreSQL, Google ADK, and pgvector backend for policy/document writing, rule-based review, grounded research, autocomplete, and remediation.
 
-The project implements one central design rule:
+The central API rule is:
 
-> **Business rules define behavior. Applicability mappings determine where the rules run. Documents do not store rule sets.**
+> **The frontend identifies the draft and describes the immediate action. The backend loads the draft's Markdown, classification, rules, authority hierarchy, registered sources, related documents, definitions, working materials, and prior runs from PostgreSQL.**
 
-A versioned rule is stored once as JSON. Separate relational applicability rows map that rule version to one or more document types and, for section-scoped rules, one or more section types.
+Operational endpoints do not accept caller-supplied document type keys, document levels, full Markdown, source IDs, source chunks, definition candidates, or uploaded-material arrays.
 
-## Current capabilities
+## Core boundaries
 
-- Versioned JSON business rules stored in PostgreSQL `JSONB`
-- Separate rule-applicability table for document type and section type mappings
-- Structured document revisions containing typed sections
-- Full, section, draft-validation, suggestion-validation, autocomplete, incremental, and release-gate run modes
-- IDE-style checklist results with pass, fail, needs-review, not-evaluated, and error states
-- Separate result disposition states such as open, accepted, fixed, waived, and stale
-- Deterministic evaluator plugin registry
-- Explicit placeholders for semantic and grounded-review evaluators
-- Authoring-contract compilation for drafting and autocomplete
-- Hard-coded authority hierarchy resolution by document type and document level
-- Rule-run snapshots and result fingerprints for auditability
-- Alembic migration, seed data, Docker Compose, and tests
+1. **Drafts are aggregate roots.** A draft owns its metadata, immutable Markdown revisions, grounding registrations, working materials, checklist runs, writing runs, and assistance runs.
+2. **Rules and applicability are separate.** Rule JSON defines behavior. Relational applicability records determine which document and section types use each rule version.
+3. **Raw Markdown is canonical.** Sections, heading paths, offsets, and internal IDs are derived by the backend parser.
+4. **Grounding is registered once.** Knowledge sources and brain dumps are associated with a draft and automatically loaded by backend services.
+5. **Agents produce candidates.** Python controls rule selection, authority resolution, source filtering, patch application, validation, and persistence.
 
-## Architecture
+## Draft aggregate
+
+The database still uses the internal `documents` and `document_revisions` table names, but the public API exposes them as drafts.
 
 ```text
-Document revision or inline candidate
-                |
-                v
-       Applicability resolver
-  document type + section type + capability
-                |
-                v
-        Applicable rule bindings
-                |
-                v
-          Checklist runner
-       /          |           \
-Deterministic  Semantic     Cross-section
- evaluators    provider       evaluators
-       \          |           /
-                v
-        Persisted rule results
-                |
-       +--------+---------+
-       |                  |
-Checklist UI       Authoring validation
+Draft
+├── document type and level
+├── metadata
+├── immutable Markdown revisions
+├── registered knowledge sources
+├── persistent working materials
+├── checklist runs and findings
+├── writer runs
+└── autocomplete/remediation runs
 ```
 
-### What is deliberately not stored on documents
+### Grounding registrations
 
-Documents do **not** contain:
+`draft_knowledge_sources` associates a repository source with a draft. Registrations include role, priority, enabled status, and whether related sources may be followed.
 
-- Rule-set identifiers
-- Lists of rule IDs
-- Applicability configuration
-- Authority hierarchy definitions
+`draft_materials` stores draft-specific brain dumps, requirement lists, notes, prior drafts, and other textual working material. These records replace repeatedly resending material in every agent request.
 
-A document stores its document type, document level, metadata, and revisions. Rule applicability is resolved at runtime from the current active rule versions and their mappings.
+## API workflow
 
-## Data model
+### 1. Create a draft
 
-### `business_rules`
-
-Stores the immutable, versioned JSON rule definition and searchable metadata:
-
-- `rule_key`
-- `version`
-- `category`
-- `status`
-- `severity`
-- `blocking`
-- `evaluator_key`
-- `definition_json`
-- `checksum`
-
-Editing an active rule should create a new version rather than mutate historical behavior.
-
-### `rule_applicability`
-
-Maps a rule version to its execution scope:
-
-| Field | Meaning |
-|---|---|
-| `business_rule_id` | Exact rule version |
-| `document_type_id` | Document type to which the rule applies |
-| `target_scope` | `document` or `section` |
-| `section_type_id` | Required for section scope and null for document scope |
-| `enabled` | Allows a mapping to be disabled without deleting it |
-| `conditions_json` | Reserved for controlled applicability conditions |
-
-Database constraints enforce:
-
-- A document-scoped mapping cannot reference a section type.
-- A section-scoped mapping must reference a section type.
-- Duplicate document-level and section-level mappings are rejected.
-
-### Documents and revisions
-
-A document revision uses structured JSON:
+```http
+POST /api/v1/drafts
+```
 
 ```json
 {
-  "sections": [
-    {
-      "id": "requirements-1",
-      "section_type_key": "requirements",
-      "title": "Requirements",
-      "body": "Information Owners shall review access at least annually.",
-      "metadata": {}
-    }
-  ],
-  "metadata": {}
+  "title": "Access Review Policy",
+  "document_type_key": "policy",
+  "document_level": "enterprise",
+  "initial_markdown": "# Access Review Policy\n\n## Purpose\n\n..."
 }
 ```
 
-Section IDs are stable editor identifiers. Section types drive rule applicability.
+Document type and level are supplied once, when the draft is created, then stored in PostgreSQL.
 
-### Checklist runs and results
+### 2. Register repository sources
 
-A run records:
-
-- Document revision or inline candidate snapshot
-- Document type and level
-- Run mode
-- Authority configuration key
-- Exact rule versions and applicability mappings used
-- Result counts and blocking failures
-
-Each result records:
-
-- Rule key, version, name, and category
-- Section and target identifiers
-- Evaluation status and user disposition
-- Severity, blocking flag, and confidence
-- Evidence and suggested actions
-- Stable fingerprint
-
-This supports an Eclipse-style checklist tree grouped by category, section, and occurrence.
-
-## Rule JSON
-
-Rule behavior is defined in JSON. Applicability is sent alongside it to the API but is stored in a separate table.
+```http
+POST /api/v1/drafts/{draft_id}/sources
+```
 
 ```json
 {
-  "rule": {
-    "rule_key": "POLICY.WORDING.VAGUE_OBLIGATIONS",
-    "version": "1.0.0",
-    "name": "Avoid vague obligation wording",
-    "description": "Mandatory sections require measurable triggers or decision standards.",
-    "category": "wording",
-    "status": "active",
-    "severity": "high",
-    "blocking": false,
-    "capabilities": {
-      "review": true,
-      "draft": true,
-      "suggest": true,
-      "autocomplete": true,
-      "auto_fix": false
-    },
-    "evaluation": {
-      "handler": "prohibited_phrase_v1",
-      "parameters": {
-        "phrases": ["as needed", "as appropriate"],
-        "case_sensitive": false
-      },
-      "require_evidence": true
-    },
-    "authoring": {
-      "requirements": [
-        "State a frequency, triggering condition, decision owner, or approval standard."
-      ],
-      "prohibitions": [
-        "Do not use vague obligation wording without defining the condition."
-      ],
-      "preferred_phrases": ["at least annually"],
-      "source_requirements": {}
-    }
-  },
-  "applicability": [
-    {
-      "document_type_key": "policy",
-      "target_scope": "section",
-      "section_type_key": "requirements",
-      "enabled": true,
-      "conditions": {}
-    }
-  ]
+  "source_id": "11111111-1111-1111-1111-111111111111",
+  "role": "grounding",
+  "priority": 20,
+  "include_related_sources": true
 }
 ```
 
-A JSON Schema is provided at [`schemas/business-rule.schema.json`](schemas/business-rule.schema.json). Pydantic performs the authoritative API validation.
+### 3. Store brain dumps or requirements
 
-## Rule capabilities
+```http
+POST /api/v1/drafts/{draft_id}/materials
+```
 
-Each rule declares where it can be consumed:
+```json
+{
+  "title": "Revision notes",
+  "material_kind": "brain_dump",
+  "content": "Require annual access reviews and preserve unrelated language."
+}
+```
 
-| Capability | Usage |
-|---|---|
-| `review` | Review existing document content |
-| `draft` | Constrain or validate generated drafts |
-| `suggest` | Constrain and validate proposed document patches |
-| `autocomplete` | Supply low-latency cursor-level writing constraints |
-| `auto_fix` | Declare whether a safe automatic correction may exist |
+### 4. Save editor content
 
-The resolver filters applicable rules by capability. This allows a formatting rule to support autocomplete while an approval rule remains review-only.
+```http
+POST /api/v1/drafts/{draft_id}/revisions
+```
 
-## Evaluator model
+```json
+{
+  "markdown": "# Access Review Policy\n\n## Requirements\n\n...",
+  "change_summary": "Autosave"
+}
+```
 
-Rule JSON references an evaluator handler. Evaluator code is registered once and can support many rules.
+Agent and checklist endpoints use the latest stored revision unless a specific `revision_id` is supplied. This keeps requests small and provides optimistic-concurrency hooks for the editor.
 
-Included evaluators:
+### 5. Run the checklist
+
+```http
+POST /api/v1/drafts/{draft_id}/checklist-runs
+```
+
+```json
+{
+  "run_mode": "full"
+}
+```
+
+The backend parses the entire stored Markdown document, resolves applicable rules, retrieves relevant chunks from registered sources, applies authority hierarchy rules, and persists all checklist findings.
+
+### 6. Generate or revise the draft
+
+```http
+POST /api/v1/drafts/{draft_id}/writing-runs
+```
+
+Scratch draft:
+
+```json
+{
+  "mode": "scratch",
+  "purpose": "Create the initial enterprise access review policy.",
+  "audience": "System owners and administrators"
+}
+```
+
+Minimal revision:
+
+```json
+{
+  "mode": "revision",
+  "purpose": "Update the review-frequency requirement.",
+  "revision_reason": "The governing standard changed to annual review.",
+  "user_instructions": ["Preserve unaffected language."]
+}
+```
+
+The writer receives the title, document classification, current Markdown, registered sources, related sources, definitions, persistent materials, authority hierarchy, and applicable writing rules from the backend.
+
+### 7. Request autocomplete
+
+```http
+POST /api/v1/drafts/{draft_id}/autocomplete
+```
+
+```json
+{
+  "cursor_offset": 418,
+  "instruction": "Complete the obligation using approved terminology."
+}
+```
+
+The backend derives the active Markdown section, compiles relevant rule guidance, searches registered sources and definitions, generates a completion, applies it to temporary Markdown, and runs autocomplete validation.
+
+### 8. Remediate findings
+
+```http
+POST /api/v1/drafts/{draft_id}/remediations
+```
+
+```json
+{
+  "result_ids": [],
+  "strategy": "minimal",
+  "user_goal": "Resolve open failures with the smallest supported edits."
+}
+```
+
+When `checklist_run_id` is omitted, the latest completed checklist run for the draft is used. The backend verifies run ownership, uses the exact rule versions that produced the findings, builds patches, applies them temporarily, and validates the result.
+
+### 9. Search draft knowledge
+
+```http
+POST /api/v1/drafts/{draft_id}/knowledge/search
+```
+
+```json
+{
+  "query": "annual access review responsibility",
+  "max_results": 10
+}
+```
+
+Search is automatically restricted to enabled sources registered to the draft, with optional related-source expansion and authority-aware result fusion.
+
+Definitions use:
+
+```http
+POST /api/v1/drafts/{draft_id}/knowledge/definitions/search
+```
+
+## What happened to “authoring contracts” and “authoring validate”?
+
+They are no longer public endpoints.
+
+An **authoring contract** was the internal compiled representation of applicable writing requirements, prohibitions, preferred terminology, source requirements, and validation rule IDs. The same concept still exists internally as a rule contract used by writer, autocomplete, and remediation workflows, but the frontend has no reason to construct or request it directly.
+
+`authoring validate` duplicated checklist behavior. Candidate validation is now:
+
+- Automatically run inside writer, autocomplete, and remediation workflows; or
+- Explicitly run through `POST /drafts/{draft_id}/checklist-runs` for stored Markdown.
+
+## Markdown parsing
+
+Clients provide raw Markdown only. The parser derives:
+
+- Heading hierarchy and paths
+- Section type matches from configured aliases
+- Line and character ranges
+- Direct body and nested content Markdown
+- Deterministic internal correlation IDs
+- Warnings for unmapped or ambiguous headings
+
+Internal IDs are never accepted from the frontend and may be regenerated from canonical Markdown.
+
+## Business rules
+
+Rules are immutable, versioned JSON stored in `business_rules.definition_json`. Applicability is stored separately in `rule_applicability` by exact rule version, document type, and optional section type.
+
+Included evaluator handlers:
 
 - `required_section_v1`
 - `prohibited_phrase_v1`
@@ -224,275 +235,107 @@ Included evaluators:
 - `grounded_claim_v1`
 - `cross_section_consistency_v1`
 
-The final three currently return `not_evaluated` until a semantic provider is configured. The service never treats missing AI analysis as a pass.
+Deterministic evaluators run in Python. Semantic handlers dispatch to bounded Google ADK workflows.
 
-### Adding a new evaluator
+## ADK agents
 
-Create a class under `app/domain/evaluators/`:
+Implemented agent workflows include:
 
-```python
-from app.domain.evaluators.registry import register_evaluator
+- Semantic rule judge
+- Grounded evidence collector and claim judge
+- Cross-section consistency judge
+- Research planner
+- Evidence researcher
+- Full-document writer
+- Minimal revision patch writer
+- Autocomplete agent
+- Finding triage and conflict analyst
+- Remediation evidence researcher
+- Minimal remediation patch writer
+- Bounded validation-repair agent
 
+The application selects the required workflow deterministically. Agents cannot alter applicability, authority precedence, source registrations, waivers, or canonical draft content.
 
-@register_evaluator
-class MyEvaluator:
-    key = "my_evaluator_v1"
+## Knowledge repository
 
-    async def evaluate(self, context):
-        ...
-```
+PostgreSQL stores:
 
-Once registered, any number of JSON rules can reference `my_evaluator_v1` without new routing or orchestration code.
+- Versioned source documents
+- Markdown/text chunks
+- Full-text search vectors
+- Optional pgvector embeddings
+- Source lifecycle and supersession
+- Bidirectional source relationships
+- Extracted definition entries and aliases
 
-## Authoring contracts
+Hybrid retrieval combines PostgreSQL full-text ranking, optional vector similarity, authority weighting, explicit registration boosts, and related-source boosts.
 
-The same rules that produce checklist results are compiled into concise writing constraints.
+## Persistence added in migration 0005
 
-`POST /api/v1/authoring/contracts` accepts:
+- `draft_knowledge_sources`
+- `draft_materials`
+- `rule_runs.document_id`
+- `writing_runs.document_id`
+- `writing_runs.document_revision_id`
+- `assistance_runs.document_id`
+- `assistance_runs.document_revision_id`
 
-```json
-{
-  "document_type_key": "policy",
-  "document_level": "enterprise",
-  "section_type_key": "requirements",
-  "capability": "draft",
-  "goal": "Draft annual access review requirements"
-}
-```
+These references make every run draft-relative and auditable.
 
-It returns:
-
-- Required content guidance
-- Prohibited wording or behavior
-- Preferred phrases
-- Source requirements
-- Rule keys that must validate the generated candidate
-
-The intended writing flow is:
-
-```text
-Resolve applicable rules
-        -> compile authoring contract
-        -> retrieve authoritative sources
-        -> generate candidate text
-        -> run draft_validation
-        -> repair failures
-        -> return draft and unresolved findings
-```
-
-Autocomplete uses the same endpoint with the `autocomplete` capability and should validate only the active section or paragraph for low latency.
-
-## Authority hierarchy
-
-Authority precedence is code configuration, not rule or document data. See `app/core/authority.py`.
-
-Resolution uses:
-
-```text
-(document_type_key, document_level) -> authority_config_key
-```
-
-The resolved hierarchy is recorded on every rule run. Rules may specify source requirements, but they do not redefine enterprise precedence.
-
-## Quick start with Docker
+## Run locally
 
 ```bash
-cp .env.example .env  # optional for local non-Docker commands
 docker compose up --build
 ```
 
-Docker Compose will:
-
-1. Start PostgreSQL.
-2. Apply the Alembic migration.
-3. Load document types, section types, and example rules.
-4. Start FastAPI on port `8000`.
-
-Open:
-
-- API documentation: `http://localhost:8000/docs`
-- Health check: `http://localhost:8000/api/v1/health`
-
-## Local development
-
-Python 3.12 or newer is required.
+In another terminal:
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install -e '.[dev]'
-cp .env.example .env
-alembic upgrade head
-python -m scripts.seed
-uvicorn app.main:app --reload
+make migrate
+make seed
 ```
 
-Run tests:
+OpenAPI documentation:
+
+```text
+http://localhost:8000/docs
+```
+
+Every public endpoint includes an OpenAPI summary, description, and Python docstring explaining its intended use.
+
+## Configuration
+
+```dotenv
+DATABASE_URL=postgresql+asyncpg://policy:policy@db:5432/policy_rules
+
+SEMANTIC_PROVIDER=google_adk
+WRITER_PROVIDER=google_adk
+ASSISTANCE_PROVIDER=google_adk
+ADK_MODEL=gemini-flash-latest
+
+KNOWLEDGE_EMBEDDING_PROVIDER=google_genai
+KNOWLEDGE_EMBEDDING_MODEL=gemini-embedding-2
+KNOWLEDGE_EMBEDDING_DIMENSIONS=768
+
+GOOGLE_GENAI_USE_VERTEXAI=true
+GOOGLE_CLOUD_PROJECT=your-project
+GOOGLE_CLOUD_LOCATION=us-central1
+```
+
+Pin an approved Gemini model version in production rather than using a `latest` alias.
+
+## Tests
 
 ```bash
 pytest -q
 ```
 
-## Example workflow
+The suite verifies parser behavior, evaluator behavior, ADK provider contracts, patch safety, retrieval fusion, draft-scoped request schemas, removal of legacy authoring endpoints, and OpenAPI descriptions.
 
-### 1. Create a document
+Additional design documents:
 
-Use `examples/sample_policy.json`:
-
-```bash
-curl -X POST http://localhost:8000/api/v1/documents \
-  -H 'Content-Type: application/json' \
-  --data @examples/sample_policy.json
-```
-
-### 2. Run a checklist against a revision
-
-```json
-{
-  "document_revision_id": "REVISION_UUID",
-  "run_mode": "full",
-  "target_section_ids": []
-}
-```
-
-```bash
-curl -X POST http://localhost:8000/api/v1/checklists/runs \
-  -H 'Content-Type: application/json' \
-  --data @checklist-request.json
-```
-
-The sample policy should fail the vague-wording rules and leave the grounding rule as `not_evaluated` until a semantic provider is implemented.
-
-### 3. Validate an inline draft
-
-You can provide either structured section content or raw markdown text. When markdown is supplied, the engine wraps the full document as a single markdown section for evaluation.
-
-```json
-{
-  "document_type_key": "policy",
-  "document_level": "enterprise",
-  "run_mode": "draft_validation",
-  "content": {
-    "markdown": "# Policy\n\nPolicy Owners shall review this policy at least annually."
-  },
-  "target_section_ids": ["document"]
-}
-```
-
-```json
-{
-  "document_type_key": "policy",
-  "document_level": "enterprise",
-  "run_mode": "draft_validation",
-  "content": {
-    "sections": [
-      {
-        "id": "requirements-candidate",
-        "section_type_key": "requirements",
-        "title": "Requirements",
-        "body": "Policy Owners shall review this policy at least annually."
-      }
-    ]
-  },
-  "target_section_ids": ["requirements-candidate"]
-}
-```
-
-## API overview
-
-### Catalog
-
-- `POST /api/v1/catalog/document-types`
-- `GET /api/v1/catalog/document-types`
-- `POST /api/v1/catalog/section-types`
-- `GET /api/v1/catalog/section-types`
-
-### Rules
-
-- `POST /api/v1/rules`
-- `GET /api/v1/rules`
-- `GET /api/v1/rules/applicable`
-- `GET /api/v1/rules/{rule_id}`
-- `POST /api/v1/rules/{rule_id}/applicability`
-
-### Documents
-
-- `POST /api/v1/documents`
-- `GET /api/v1/documents/{document_id}`
-- `POST /api/v1/documents/{document_id}/revisions`
-
-### Checklists
-
-- `POST /api/v1/checklists/runs`
-- `GET /api/v1/checklists/runs/{run_id}`
-
-### Authoring
-
-- `POST /api/v1/authoring/contracts`
-- `POST /api/v1/authoring/validate`
-
-## Adding a new rule without changing code
-
-A configuration-only rule requires no application deployment when it uses an existing evaluator.
-
-1. Choose an existing evaluator handler.
-2. Create and validate the rule JSON.
-3. Create applicability mappings for the appropriate document and section types.
-4. Add positive, negative, ambiguous, and non-applicable test fixtures.
-5. Activate the new immutable rule version.
-
-Example rule files are under `examples/rules/`.
-
-## Adding a new document type or section type
-
-Create catalog entries through the API or seed script. Then map existing rules to the new type through `rule_applicability` rows. Existing documents and rules do not need schema changes.
-
-A new document type may also require a hard-coded authority profile mapping in `app/core/authority.py`.
-
-## Project structure
-
-```text
-app/
-  api/
-    routes/                 FastAPI endpoints
-  core/
-    authority.py            Hard-coded authority hierarchy profiles
-    config.py               Environment configuration
-    enums.py                Stable domain states
-  db/
-    models/                 SQLAlchemy persistence models
-    session.py              Async PostgreSQL sessions
-  domain/
-    evaluators/             Pluggable rule evaluator implementations
-    repositories/           Applicability and rule data access
-    schemas/                Pydantic API/domain contracts
-    services/               Checklist runner and authoring compiler
-alembic/
-  versions/0001_initial.py  Initial PostgreSQL schema
-examples/
-  rules/                    Seed rule definitions and mappings
-schemas/
-  business-rule.schema.json External JSON Schema
-scripts/
-  seed.py                   Idempotent catalog and rule seeding
-tests/                      Domain and evaluator tests
-```
-
-## Recommended next implementation slices
-
-1. **Semantic provider interface** for grounded claims, semantic rubrics, and cross-section consistency.
-2. **Document artifact pipeline** for claims, obligations, definitions, references, and source-authority maps.
-3. **Patch model** for suggestions, temporary application, impacted-rule reruns, and regression detection.
-4. **Incremental invalidation graph** based on changed section types and rule dependencies.
-5. **Result disposition API** for accept, reject, waive, defer, and mark-fixed actions.
-6. **Checklist tree endpoint or frontend** grouped by category, section, and occurrence.
-7. **Rule lifecycle and approval endpoints** for draft, testing, approved, active, deprecated, and retired states.
-8. **Authentication and authorization** around rule changes, waivers, document approvals, and release gates.
-
-## Known MVP boundaries
-
-- Checklist runs execute synchronously. A task queue should be added for large documents.
-- Semantic evaluators are intentionally provider-neutral and not yet connected to an LLM.
-- Incremental mode currently resolves the same review rules as a full run; dependency-aware invalidation is the next step.
-- Applicability `conditions_json` is reserved but not executed. Use a restricted expression language rather than arbitrary code when this is implemented.
-- Documents are represented as structured JSON rather than DOCX-native objects. A parser and patch layer should translate between editor/document formats and this canonical model.
+- `docs/DRAFT_AGGREGATE_API.md`
+- `docs/MARKDOWN_DOCUMENT_MODEL.md`
+- `docs/ADK_ARCHITECTURE.md`
+- `docs/WRITER_AND_KNOWLEDGE_ARCHITECTURE.md`
+- `docs/ASSISTANCE_AGENTS.md`

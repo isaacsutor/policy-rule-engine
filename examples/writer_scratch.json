@@ -1,0 +1,10 @@
+{
+  "mode": "scratch",
+  "purpose": "Create an enterprise access review policy from the sources and working materials registered to this draft.",
+  "user_instructions": [
+    "Use clear mandatory language.",
+    "Surface unresolved ownership decisions instead of inventing them."
+  ],
+  "audience": "System owners and access administrators",
+  "validate_result": true
+}

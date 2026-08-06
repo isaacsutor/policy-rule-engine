@@ -1,7 +1,7 @@
-.PHONY: install dev up down migrate seed test lint format
+.PHONY: install dev up down migrate seed test adk-smoke lint format
 
 install:
-	python -m pip install -e '.[dev]'
+	python -m pip install -e '.[dev,adk]'
 
 dev:
 	uvicorn app.main:app --reload
@@ -20,6 +20,9 @@ seed:
 
 test:
 	pytest -q
+
+adk-smoke:
+	python -m scripts.run_adk_smoke
 
 lint:
 	ruff check .

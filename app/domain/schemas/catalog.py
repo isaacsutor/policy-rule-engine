@@ -19,8 +19,8 @@ class SectionTypeCreate(BaseModel):
     key: str = Field(pattern=r"^[a-z][a-z0-9_\-]*$")
     display_name: str
     description: str | None = None
+    heading_aliases: list[str] = Field(default_factory=list)
 
 
 class SectionTypeRead(SectionTypeCreate):
-    model_config = ConfigDict(from_attributes=True)
     id: UUID

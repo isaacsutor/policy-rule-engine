@@ -1,36 +1,27 @@
-from app.core.enums import EvaluationStatus
 from app.domain.evaluators.base import RuleEvaluationContext
 from app.domain.evaluators.registry import register_evaluator
 from app.domain.schemas.checklist import EvaluationOutcome
+from app.domain.semantic import get_semantic_provider
 
 
-class SemanticProviderRequiredEvaluator:
+class SemanticProviderEvaluator:
     key = ""
 
     async def evaluate(self, context: RuleEvaluationContext) -> EvaluationOutcome:
-        return EvaluationOutcome(
-            status=EvaluationStatus.NOT_EVALUATED,
-            message=(
-                f"Evaluator '{self.key}' requires a configured semantic/LLM provider. "
-                "The rule remains visible but was not guessed or auto-passed."
-            ),
-            metadata={
-                "semantic_provider_required": True,
-                "rubric": context.rule.evaluation.parameters.get("rubric"),
-            },
-        )
+        provider = get_semantic_provider()
+        return await provider.evaluate(self.key, context)
 
 
 @register_evaluator
-class SemanticRubricEvaluator(SemanticProviderRequiredEvaluator):
+class SemanticRubricEvaluator(SemanticProviderEvaluator):
     key = "semantic_rubric_v1"
 
 
 @register_evaluator
-class GroundedClaimEvaluator(SemanticProviderRequiredEvaluator):
+class GroundedClaimEvaluator(SemanticProviderEvaluator):
     key = "grounded_claim_v1"
 
 
 @register_evaluator
-class CrossSectionConsistencyEvaluator(SemanticProviderRequiredEvaluator):
+class CrossSectionConsistencyEvaluator(SemanticProviderEvaluator):
     key = "cross_section_consistency_v1"

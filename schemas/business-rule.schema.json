@@ -21,90 +21,281 @@
       "type": "string",
       "pattern": "^[A-Z0-9][A-Z0-9_\\-\\.]*$"
     },
-    "version": {"type": "string", "minLength": 1, "maxLength": 50},
-    "name": {"type": "string", "minLength": 1, "maxLength": 250},
-    "description": {"type": "string", "minLength": 1},
-    "category": {"type": "string", "minLength": 1, "maxLength": 100},
+    "version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 50
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 250
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "category": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
     "status": {
       "type": "string",
-      "enum": ["draft", "active", "deprecated", "retired"]
+      "enum": [
+        "draft",
+        "active",
+        "deprecated",
+        "retired"
+      ]
     },
     "severity": {
       "type": "string",
-      "enum": ["info", "low", "medium", "high", "critical"]
+      "enum": [
+        "info",
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ]
     },
-    "blocking": {"type": "boolean"},
-    "tags": {"type": "array", "items": {"type": "string"}, "default": []},
+    "blocking": {
+      "type": "boolean"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
     "capabilities": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["review", "draft", "suggest", "autocomplete", "auto_fix"],
+      "required": [
+        "review",
+        "draft",
+        "suggest",
+        "autocomplete",
+        "auto_fix"
+      ],
       "properties": {
-        "review": {"type": "boolean"},
-        "draft": {"type": "boolean"},
-        "suggest": {"type": "boolean"},
-        "autocomplete": {"type": "boolean"},
-        "auto_fix": {"type": "boolean"}
+        "review": {
+          "type": "boolean"
+        },
+        "draft": {
+          "type": "boolean"
+        },
+        "suggest": {
+          "type": "boolean"
+        },
+        "autocomplete": {
+          "type": "boolean"
+        },
+        "auto_fix": {
+          "type": "boolean"
+        }
       }
     },
     "evaluation": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["handler"],
+      "required": [
+        "handler"
+      ],
       "properties": {
-        "handler": {"type": "string", "minLength": 1},
-        "parameters": {"type": "object", "default": {}},
-        "require_evidence": {"type": "boolean", "default": false},
-        "pass_threshold": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
-        "needs_review_threshold": {
-          "type": ["number", "null"],
+        "handler": {
+          "type": "string",
+          "minLength": 1
+        },
+        "parameters": {
+          "type": "object",
+          "default": {}
+        },
+        "require_evidence": {
+          "type": "boolean",
+          "default": false
+        },
+        "pass_threshold": {
+          "type": [
+            "number",
+            "null"
+          ],
           "minimum": 0,
           "maximum": 1
+        },
+        "needs_review_threshold": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "agent": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "provider": {
+              "type": "string",
+              "const": "google_adk",
+              "default": "google_adk"
+            },
+            "agent_key": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "use_evidence_agent": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "related_section_types": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "default": []
+            },
+            "max_related_sections": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "max_source_chunks": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 12
+            }
+          }
         }
       }
     },
-    "outcomes": {"type": "object", "default": {}},
+    "outcomes": {
+      "type": "object",
+      "default": {}
+    },
     "authoring": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "requirements": {"type": "array", "items": {"type": "string"}},
-        "prohibitions": {"type": "array", "items": {"type": "string"}},
-        "preferred_phrases": {"type": "array", "items": {"type": "string"}},
-        "source_requirements": {"type": "object"},
-        "suggestion_strategy": {"type": ["string", "null"]},
-        "autocomplete_strategy": {"type": ["string", "null"]}
+        "requirements": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "prohibitions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "preferred_phrases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "source_requirements": {
+          "type": "object"
+        },
+        "suggestion_strategy": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "autocomplete_strategy": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
       }
     },
     "remediation": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "allowed_actions": {"type": "array", "items": {"type": "string"}},
-        "requires_user_confirmation": {"type": "boolean"}
+        "allowed_actions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "requires_user_confirmation": {
+          "type": "boolean"
+        }
       }
     },
     "dependencies": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "requires_artifacts": {"type": "array", "items": {"type": "string"}},
-        "requires_rules": {"type": "array", "items": {"type": "string"}},
+        "requires_artifacts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "requires_rules": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "invalidated_by_section_types": {
           "type": "array",
-          "items": {"type": "string"}
+          "items": {
+            "type": "string"
+          }
         },
-        "conflicts_with": {"type": "array", "items": {"type": "string"}}
+        "conflicts_with": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
       }
     },
     "governance": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "owner": {"type": ["string", "null"]},
-        "approved_by": {"type": ["string", "null"]},
-        "effective_date": {"type": ["string", "null"], "format": "date"},
-        "supersedes": {"type": ["string", "null"]}
+        "owner": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "approved_by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "effective_date": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "supersedes": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
       }
     }
   }

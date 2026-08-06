@@ -63,3 +63,52 @@ class RuleCapability(StrEnum):
     SUGGEST = "suggest"
     AUTOCOMPLETE = "autocomplete"
     AUTO_FIX = "auto_fix"
+
+
+class WritingMode(StrEnum):
+    SCRATCH = "scratch"
+    REVISION = "revision"
+
+
+class WritingStatus(StrEnum):
+    PENDING = "pending"
+    RESEARCHING = "researching"
+    DRAFTING = "drafting"
+    VALIDATING = "validating"
+    COMPLETED = "completed"
+    NEEDS_REVIEW = "needs_review"
+    FAILED = "failed"
+
+
+class ResearchScope(StrEnum):
+    KNOWLEDGE_BASE = "knowledge_base"
+    PROVIDED_MATERIALS = "provided_materials"
+    BOTH = "both"
+
+
+class PatchOperationType(StrEnum):
+    REPLACE = "replace"
+    INSERT_BEFORE = "insert_before"
+    INSERT_AFTER = "insert_after"
+    APPEND = "append"
+    DELETE = "delete"
+
+
+class AssistanceType(StrEnum):
+    AUTOCOMPLETE = "autocomplete"
+    REMEDIATION = "remediation"
+
+
+class AssistanceStatus(StrEnum):
+    PENDING = "pending"
+    RUNNING = "running"
+    COMPLETED = "completed"
+    NEEDS_REVIEW = "needs_review"
+    BLOCKED = "blocked"
+    FAILED = "failed"
+
+
+class RemediationStrategy(StrEnum):
+    MINIMAL = "minimal"
+    BALANCED = "balanced"
+    COMPREHENSIVE = "comprehensive"

@@ -1,0 +1,10 @@
+{
+  "mode": "revision",
+  "purpose": "Update the existing policy to reflect the approved annual access review requirement.",
+  "revision_reason": "The authoritative enterprise standard changed the review frequency.",
+  "user_instructions": [
+    "Preserve unaffected language and formatting.",
+    "Make the minimum edits necessary."
+  ],
+  "validate_result": true
+}

@@ -1,0 +1,7 @@
+{
+  "result_ids": [],
+  "user_goal": "Resolve open failures with the smallest supported changes.",
+  "strategy": "minimal",
+  "validate_result": true,
+  "max_patch_operations": 20
+}

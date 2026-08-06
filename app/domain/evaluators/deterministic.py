@@ -55,7 +55,7 @@ class ProhibitedPhraseEvaluator:
         parameters = context.rule.evaluation.parameters
         phrases = parameters.get("phrases", [])
         case_sensitive = bool(parameters.get("case_sensitive", False))
-        body = context.section.body
+        body = context.section.content_markdown
         haystack = body if case_sensitive else body.casefold()
         matches: list[EvidenceItem] = []
         for phrase in phrases:
@@ -69,7 +69,9 @@ class ProhibitedPhraseEvaluator:
                     EvidenceItem(
                         type="prohibited_phrase",
                         location={
-                            "section_id": context.section.id,
+                            "section_internal_id": context.section.internal_id,
+                            "heading_path": context.section.heading_path,
+                            "start_line": context.section.start_line,
                             "start": index,
                             "end": index + len(str(phrase)),
                         },
@@ -91,7 +93,7 @@ class ProhibitedPhraseEvaluator:
             suggested_actions=[
                 SuggestedAction(
                     action="replace_wording",
-                    target_id=context.section.id,
+                    target_id=context.section.internal_id,
                     rationale="Replace vague or prohibited wording with an approved alternative.",
                 )
             ],
@@ -111,7 +113,7 @@ class RequiredPhraseEvaluator:
         parameters = context.rule.evaluation.parameters
         phrases = [str(value) for value in parameters.get("phrases", [])]
         mode = parameters.get("mode", "all")
-        body = context.section.body.casefold()
+        body = context.section.content_markdown.casefold()
         found = {phrase: phrase.casefold() in body for phrase in phrases}
         passes = all(found.values()) if mode == "all" else any(found.values())
         if passes:
@@ -148,7 +150,7 @@ class MaxWordsEvaluator:
                 message="max_words_v1 requires a section target.",
             )
         maximum = int(context.rule.evaluation.parameters["maximum"])
-        word_count = len(re.findall(r"\b\w+[\w'-]*\b", context.section.body))
+        word_count = len(re.findall(r"\b\w+[\w'-]*\b", context.section.content_markdown))
         if word_count <= maximum:
             return EvaluationOutcome(
                 status=EvaluationStatus.PASS,
@@ -164,7 +166,7 @@ class MaxWordsEvaluator:
             suggested_actions=[
                 SuggestedAction(
                     action="shorten_section",
-                    target_id=context.section.id,
+                    target_id=context.section.internal_id,
                     rationale=f"Reduce the section by at least {word_count - maximum} words.",
                 )
             ],
@@ -184,7 +186,7 @@ class RegexEvaluator:
         parameters = context.rule.evaluation.parameters
         pattern = str(parameters["pattern"])
         should_match = bool(parameters.get("should_match", True))
-        matches = list(re.finditer(pattern, context.section.body, flags=re.MULTILINE))
+        matches = list(re.finditer(pattern, context.section.content_markdown, flags=re.MULTILINE))
         passes = bool(matches) == should_match
         if passes:
             return EvaluationOutcome(
@@ -200,7 +202,9 @@ class RegexEvaluator:
                 EvidenceItem(
                     type="regex_match",
                     location={
-                        "section_id": context.section.id,
+                        "section_internal_id": context.section.internal_id,
+                            "heading_path": context.section.heading_path,
+                            "start_line": context.section.start_line,
                         "start": match.start(),
                         "end": match.end(),
                     },

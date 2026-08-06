@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:17-alpine
+    image: pgvector/pgvector:pg17
     environment:
       POSTGRES_DB: policy_rules
       POSTGRES_USER: policy
@@ -21,6 +21,18 @@ services:
       APP_ENV: local
       APP_DEBUG: "true"
       DATABASE_URL: postgresql+asyncpg://policy:policy@postgres:5432/policy_rules
+      SEMANTIC_PROVIDER: ${SEMANTIC_PROVIDER:-disabled}
+      WRITER_PROVIDER: ${WRITER_PROVIDER:-disabled}
+      ASSISTANCE_PROVIDER: ${ASSISTANCE_PROVIDER:-disabled}
+      KNOWLEDGE_EMBEDDING_PROVIDER: ${KNOWLEDGE_EMBEDDING_PROVIDER:-disabled}
+      KNOWLEDGE_EMBEDDING_MODEL: ${KNOWLEDGE_EMBEDDING_MODEL:-gemini-embedding-2}
+      KNOWLEDGE_EMBEDDING_DIMENSIONS: ${KNOWLEDGE_EMBEDDING_DIMENSIONS:-768}
+      ADK_MODEL: ${ADK_MODEL:-gemini-flash-latest}
+      AUTOCOMPLETE_MAX_SOURCE_CHUNKS: ${AUTOCOMPLETE_MAX_SOURCE_CHUNKS:-5}
+      REMEDIATION_MAX_REPAIR_ITERATIONS: ${REMEDIATION_MAX_REPAIR_ITERATIONS:-2}
+      GOOGLE_GENAI_USE_VERTEXAI: ${GOOGLE_GENAI_USE_VERTEXAI:-TRUE}
+      GOOGLE_CLOUD_PROJECT: ${GOOGLE_CLOUD_PROJECT:-}
+      GOOGLE_CLOUD_LOCATION: ${GOOGLE_CLOUD_LOCATION:-us-central1}
     ports:
       - "8000:8000"
     depends_on:

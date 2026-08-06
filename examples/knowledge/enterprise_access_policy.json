@@ -1,0 +1,18 @@
+{
+  "collection_key": "enterprise-governance",
+  "source_key": "ENT-ACCESS-POLICY",
+  "version": "3.0",
+  "title": "Enterprise Access Control Policy",
+  "source_kind": "approved_policy",
+  "authority_class": "enterprise_policy",
+  "status": "active",
+  "effective_date": "2026-01-01",
+  "raw_format": "markdown",
+  "metadata": {
+    "document_type_keys": ["policy", "procedure", "technical_standard"],
+    "owner": "Chief Information Security Officer"
+  },
+  "extract_definitions": true,
+  "generate_embeddings": false,
+  "content": "# Enterprise Access Control Policy\n\n## Purpose\n\nThis policy establishes mandatory access-control requirements.\n\n## Definitions\n\n- **System Owner**: The individual accountable for the operation and security of an information system.\n- **Access Review**: A documented assessment of whether assigned access remains appropriate.\n\n## Requirements\n\nSystem Owners shall ensure that user access is reviewed at least annually. Privileged access shall be reviewed at least quarterly. Review results and remediation actions shall be documented.\n\n## References\n\nEnterprise Identity Standard."
+}

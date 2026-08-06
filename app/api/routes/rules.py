@@ -1,3 +1,5 @@
+"""Administration endpoints for versioned business rules and applicability mappings."""
+
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Query, status
@@ -87,8 +89,9 @@ async def build_applicability(
     return rows
 
 
-@router.post("", response_model=BusinessRuleRead, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=BusinessRuleRead, status_code=status.HTTP_201_CREATED, summary="Create a business rule", description="Creates an immutable rule version and its document-type/section-type applicability mappings.")
 async def create_rule(payload: BusinessRuleCreate, session: SessionDep) -> BusinessRuleRead:
+    """Validate and persist a rule definition plus separate applicability records."""
     definition = payload.rule
     if registry.get(definition.evaluation.handler) is None:
         raise HTTPException(
@@ -140,12 +143,14 @@ async def create_rule(payload: BusinessRuleCreate, session: SessionDep) -> Busin
     return serialize_rule(created)
 
 
-@router.get("", response_model=list[BusinessRuleRead])
+@router.get("", response_model=list[BusinessRuleRead], summary="List business rules", description="Lists rule versions with their separate document and section applicability mappings.")
 async def list_rules(
     session: SessionDep,
     status_filter: str | None = Query(default=None, alias="status"),
     category: str | None = None,
 ) -> list[BusinessRuleRead]:
+    """Return rules for administration and debugging."""
+
     statement = select(BusinessRule).options(
         selectinload(BusinessRule.applicability).selectinload(RuleApplicability.document_type),
         selectinload(BusinessRule.applicability).selectinload(RuleApplicability.section_type),
@@ -159,13 +164,14 @@ async def list_rules(
     return [serialize_rule(row) for row in rows]
 
 
-@router.get("/applicable", response_model=list[ApplicableRuleRead])
+@router.get("/applicable", response_model=list[ApplicableRuleRead], summary="Preview applicable rules", description="Administrative preview of rule resolution for a document type, optional section type, and capability. Operational draft actions resolve this automatically.")
 async def list_applicable_rules(
     session: SessionDep,
     document_type_key: str,
     section_type_key: str | None = None,
     capability: RuleCapability | None = None,
 ) -> list[ApplicableRuleRead]:
+    """Preview the deterministic applicability resolver without running a draft."""
     section_types = {section_type_key} if section_type_key else None
     bindings = await get_applicable_rule_bindings(
         session,
@@ -190,8 +196,9 @@ async def list_applicable_rules(
     ]
 
 
-@router.get("/{rule_id}", response_model=BusinessRuleRead)
+@router.get("/{rule_id}", response_model=BusinessRuleRead, summary="Get a business rule", description="Returns one rule version and all of its applicability mappings.")
 async def get_rule(rule_id: UUID, session: SessionDep) -> BusinessRuleRead:
+    """Retrieve a versioned rule definition."""
     statement = (
         select(BusinessRule)
         .options(
@@ -210,10 +217,12 @@ async def get_rule(rule_id: UUID, session: SessionDep) -> BusinessRuleRead:
     return serialize_rule(row)
 
 
-@router.post("/{rule_id}/applicability", response_model=BusinessRuleRead)
+@router.post("/{rule_id}/applicability", response_model=BusinessRuleRead, summary="Add rule applicability", description="Adds document-type or section-type applicability records without modifying the rule JSON or any draft.")
 async def add_rule_applicability(
     rule_id: UUID, payload: list[ApplicabilityCreate], session: SessionDep
 ) -> BusinessRuleRead:
+    """Attach additional applicability mappings to an existing rule version."""
+
     statement = (
         select(BusinessRule)
         .options(selectinload(BusinessRule.applicability))

@@ -8,7 +8,11 @@
     "status": "active",
     "severity": "high",
     "blocking": true,
-    "tags": ["policy", "grounding", "authority"],
+    "tags": [
+      "policy",
+      "grounding",
+      "authority"
+    ],
     "capabilities": {
       "review": true,
       "draft": true,
@@ -23,7 +27,19 @@
       },
       "require_evidence": true,
       "pass_threshold": 0.9,
-      "needs_review_threshold": 0.6
+      "needs_review_threshold": 0.6,
+      "agent": {
+        "provider": "google_adk",
+        "agent_key": "grounded_claim_workflow",
+        "use_evidence_agent": true,
+        "related_section_types": [
+          "definitions",
+          "references",
+          "roles_and_responsibilities"
+        ],
+        "max_related_sections": 20,
+        "max_source_chunks": 12
+      }
     },
     "outcomes": {
       "failure_message": "A mandatory requirement is unsupported or conflicts with authoritative guidance."
@@ -47,13 +63,24 @@
       "autocomplete_strategy": "grounded_continuation_only"
     },
     "remediation": {
-      "allowed_actions": ["add_source", "qualify_claim", "replace_claim", "remove_claim"],
+      "allowed_actions": [
+        "add_source",
+        "qualify_claim",
+        "replace_claim",
+        "remove_claim"
+      ],
       "requires_user_confirmation": true
     },
     "dependencies": {
-      "requires_artifacts": ["claim_index", "source_authority_map"],
+      "requires_artifacts": [
+        "claim_index",
+        "source_authority_map"
+      ],
       "requires_rules": [],
-      "invalidated_by_section_types": ["requirements", "references"],
+      "invalidated_by_section_types": [
+        "requirements",
+        "references"
+      ],
       "conflicts_with": []
     },
     "governance": {

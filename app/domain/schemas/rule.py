@@ -1,5 +1,5 @@
 from datetime import date
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -15,12 +15,24 @@ class RuleCapabilities(BaseModel):
     auto_fix: bool = False
 
 
+class AgentEvaluationConfig(BaseModel):
+    """ADK execution settings carried by a rule without embedding agent code."""
+
+    provider: Literal["google_adk"] = "google_adk"
+    agent_key: str | None = None
+    use_evidence_agent: bool | None = None
+    related_section_types: list[str] = Field(default_factory=list)
+    max_related_sections: int = Field(default=20, ge=1, le=100)
+    max_source_chunks: int = Field(default=12, ge=1, le=100)
+
+
 class EvaluationConfig(BaseModel):
     handler: str = Field(min_length=1)
     parameters: dict[str, Any] = Field(default_factory=dict)
     require_evidence: bool = False
     pass_threshold: float | None = Field(default=None, ge=0, le=1)
     needs_review_threshold: float | None = Field(default=None, ge=0, le=1)
+    agent: AgentEvaluationConfig | None = None
 
 
 class AuthoringGuidance(BaseModel):

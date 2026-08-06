@@ -13,7 +13,7 @@ COPY scripts ./scripts
 COPY examples ./examples
 COPY schemas ./schemas
 
-RUN pip install --no-cache-dir .
+RUN pip install --no-cache-dir '.[adk]'
 
 EXPOSE 8000
 

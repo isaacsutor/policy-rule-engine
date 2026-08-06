@@ -1,0 +1,18 @@
+{
+  "collection_key": "enterprise-governance",
+  "source_key": "ACCESS-REVIEW-GUIDANCE",
+  "version": "1.2",
+  "title": "Access Review Implementation Guidance",
+  "source_kind": "approved_guidance",
+  "authority_class": "approved_guidance",
+  "status": "active",
+  "effective_date": "2026-02-01",
+  "raw_format": "markdown",
+  "metadata": {
+    "document_type_keys": ["procedure", "technical_standard"],
+    "owner": "Identity and Access Management"
+  },
+  "extract_definitions": true,
+  "generate_embeddings": false,
+  "content": "# Access Review Implementation Guidance\n\n## Definitions\n\n| Term | Definition |\n|---|---|\n| Review Evidence | Records showing the population reviewed, reviewer, date, decisions, and remediation status. |\n\n## Recommended Process\n\nReviewers should compare assigned access to current job responsibilities, document exceptions, and track removals through completion. This guidance does not replace the frequencies established by the Enterprise Access Control Policy."
+}
