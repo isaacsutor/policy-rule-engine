@@ -365,6 +365,20 @@ The sample policy should fail the vague-wording rules and leave the grounding ru
 
 ### 3. Validate an inline draft
 
+You can provide either structured section content or raw markdown text. When markdown is supplied, the engine wraps the full document as a single markdown section for evaluation.
+
+```json
+{
+  "document_type_key": "policy",
+  "document_level": "enterprise",
+  "run_mode": "draft_validation",
+  "content": {
+    "markdown": "# Policy\n\nPolicy Owners shall review this policy at least annually."
+  },
+  "target_section_ids": ["document"]
+}
+```
+
 ```json
 {
   "document_type_key": "policy",

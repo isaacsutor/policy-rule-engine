@@ -65,6 +65,44 @@ async def test_required_section_fails_for_missing_section() -> None:
 
 
 @pytest.mark.asyncio
+async def test_document_content_accepts_raw_markdown_heading() -> None:
+    content = DocumentContent(markdown="# Policy\n\nThis is the full policy text.")
+    assert content.section_type_keys() == {"policy"}
+    sections = content.sections_or_markdown_sections()
+    assert len(sections) == 1
+    assert sections[0].id == "policy"
+    assert sections[0].section_type_key == "policy"
+    assert sections[0].body.startswith("This is the full policy text.")
+
+
+@pytest.mark.asyncio
+async def test_markdown_without_headings_is_document_section() -> None:
+    content = DocumentContent(markdown="This is the full policy text.")
+    assert content.section_type_keys() == {"document"}
+    sections = content.sections_or_markdown_sections()
+    assert len(sections) == 1
+    assert sections[0].id == "document"
+    assert sections[0].section_type_key == "document"
+    assert sections[0].body == "This is the full policy text."
+
+
+@pytest.mark.asyncio
+async def test_markdown_sections_are_extracted_from_headings() -> None:
+    markdown = "# Purpose\n\nThis policy defines the purpose.\n\n# Scope\n\nThis policy applies to everyone."
+    content = DocumentContent(markdown=markdown)
+    sections = content.sections_or_markdown_sections()
+    assert len(sections) == 2
+    assert sections[0].id == "purpose"
+    assert sections[0].section_type_key == "purpose"
+    assert sections[0].title == "Purpose"
+    assert "defines the purpose" in sections[0].body
+    assert sections[1].id == "scope"
+    assert sections[1].section_type_key == "scope"
+    assert sections[1].title == "Scope"
+    assert "applies to everyone" in sections[1].body
+
+
+@pytest.mark.asyncio
 async def test_prohibited_phrase_finds_all_occurrences() -> None:
     evaluator = registry.get("prohibited_phrase_v1")
     assert evaluator is not None

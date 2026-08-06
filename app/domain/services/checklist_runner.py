@@ -255,7 +255,7 @@ class ChecklistRunner:
                     yield binding, None
                 continue
 
-            for section in content.sections:
+            for section in content.sections_or_markdown_sections():
                 if section.section_type_key != binding.section_type_key:
                     continue
                 if selected_ids and section.id not in selected_ids:
